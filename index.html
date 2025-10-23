@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raffle Draw</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea::placeholder {
+            color: #999;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-load {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-load:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-shuffle {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-shuffle:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-clear:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .participants-info {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .participants-info strong {
+            color: #667eea;
+            font-size: 1.3em;
+        }
+
+        .raffle-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .raffle-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .winner-name {
+            font-size: 3em;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 15px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+            word-break: break-word;
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .winner-details {
+            font-size: 1.3em;
+            color: rgba(255, 255, 255, 0.9);
+            position: relative;
+            z-index: 1;
+            line-height: 1.6;
+        }
+
+        .placeholder-text {
+            font-size: 1.5em;
+            color: rgba(255, 255, 255, 0.7);
+            position: relative;
+            z-index: 1;
+        }
+
+        .shuffling {
+            animation: shuffle 0.1s ease-in-out;
+        }
+
+        @keyframes shuffle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            position: absolute;
+            animation: confetti-fall 3s linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .instructions h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            color: #666;
+            line-height: 1.8;
+        }
+
+        .keyboard-hint {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 20px;
+            font-size: 0.9em;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .winner-name {
+                font-size: 2em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 Raffle Draw 🎉</h1>
+        <p class="subtitle">Load participants and shuffle to pick a winner!</p>
+
+        <div class="instructions">
+            <h3>📋 How to use:</h3>
+            <ul>
+                <li>Paste CSV data below (Name, Company, Email - in any combination)</li>
+                <li>Click "Load Participants" to load the entries</li>
+                <li>Click "Start Raffle" or press SPACE to begin shuffling</li>
+                <li>Click again or press SPACE to stop and reveal the winner!</li>
+            </ul>
+        </div>
+
+        <div class="input-section">
+            <label for="participantInput">Paste Participant Data (CSV format):</label>
+            <textarea 
+                id="participantInput" 
+                placeholder="Example:
+John Doe, Acme Corp, john@acme.com
+Jane Smith, Tech Inc, jane@tech.com
+Bob Johnson
+Alice Brown, StartupXYZ
+
+(Any combination of name, company, email works!)"
+            ></textarea>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-load" id="loadBtn">Load Participants</button>
+            <button class="btn-shuffle" id="shuffleBtn" disabled>Start Raffle</button>
+            <button class="btn-clear" id="clearBtn">Clear All</button>
+        </div>
+
+        <div class="participants-info" id="participantsInfo">
+            No participants loaded yet
+        </div>
+
+        <div class="raffle-display" id="raffleDisplay">
+            <div class="placeholder-text">Load participants to start the raffle!</div>
+            <div class="keyboard-hint">Press SPACE to start/stop the raffle</div>
+        </div>
+    </div>
+
+    <script>
+        let participants = [];
+        let isShuffling = false;
+        let shuffleInterval = null;
+        let currentWinner = null;
+
+        const participantInput = document.getElementById('participantInput');
+        const loadBtn = document.getElementById('loadBtn');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const participantsInfo = document.getElementById('participantsInfo');
+        const raffleDisplay = document.getElementById('raffleDisplay');
+
+        // Load participants from textarea
+        loadBtn.addEventListener('click', loadParticipants);
+
+        function loadParticipants() {
+            const input = participantInput.value.trim();
+            
+            if (!input) {
+                alert('Please paste some participant data first!');
+                return;
+            }
+
+            // Parse CSV data
+            const lines = input.split('\n').filter(line => line.trim());
+            participants = lines.map(line => {
+                const parts = line.split(',').map(part => part.trim());
+                
+                return {
+                    name: parts[0] || 'Unknown',
+                    company: parts[1] || '',
+                    email: parts[2] || ''
+                };
+            });
+
+            if (participants.length === 0) {
+                alert('No valid participants found!');
+                return;
+            }
+
+            // Update UI
+            participantsInfo.innerHTML = `
+                <strong>${participants.length}</strong> participant${participants.length !== 1 ? 's' : ''} loaded and ready!
+            `;
+            
+            shuffleBtn.disabled = false;
+            raffleDisplay.innerHTML = `
+                <div class="placeholder-text">Ready to draw! Click "Start Raffle" or press SPACE</div>
+                <div class="keyboard-hint">Press SPACE to start/stop the raffle</div>
+            `;
+
+            alert(`${participants.length} participant(s) loaded successfully!`);
+        }
+
+        // Shuffle button
+        shuffleBtn.addEventListener('click', toggleShuffle);
+
+        function toggleShuffle() {
+            if (participants.length === 0) return;
+
+            if (!isShuffling) {
+                startShuffle();
+            } else {
+                stopShuffle();
+            }
+        }
+
+        function startShuffle() {
+            isShuffling = true;
+            shuffleBtn.textContent = 'Stop Raffle!';
+            shuffleBtn.style.background = 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)';
+
+            // Shuffle animation - show random participant every 0.5 seconds
+            shuffleInterval = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * participants.length);
+                const participant = participants[randomIndex];
+                displayParticipant(participant);
+            }, 500);
+        }
+
+        function stopShuffle() {
+            isShuffling = false;
+            clearInterval(shuffleInterval);
+            shuffleInterval = null;
+
+            // Pick final winner
+            const winnerIndex = Math.floor(Math.random() * participants.length);
+            currentWinner = participants[winnerIndex];
+
+            // Display winner with special effects
+            displayWinner(currentWinner);
+
+            shuffleBtn.textContent = 'Start Raffle';
+            shuffleBtn.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+
+            // Create confetti effect
+            createConfetti();
+        }
+
+        function displayParticipant(participant) {
+            let details = '';
+            if (participant.company) details += `${participant.company}`;
+            if (participant.email) {
+                details += (details ? '<br>' : '') + participant.email;
+            }
+
+            raffleDisplay.innerHTML = `
+                <div class="winner-name shuffling">${participant.name}</div>
+                ${details ? `<div class="winner-details">${details}</div>` : ''}
+            `;
+        }
+
+        function displayWinner(participant) {
+            let details = '';
+            if (participant.company) details += `🏢 ${participant.company}`;
+            if (participant.email) {
+                details += (details ? '<br>' : '') + `📧 ${participant.email}`;
+            }
+
+            raffleDisplay.innerHTML = `
+                <div class="winner-name">🎊 ${participant.name} 🎊</div>
+                ${details ? `<div class="winner-details">${details}</div>` : ''}
+                <div class="keyboard-hint">Press SPACE to draw again!</div>
+            `;
+        }
+
+        function createConfetti() {
+            const colors = ['#f093fb', '#f5576c', '#4facfe', '#00f2fe', '#feca57', '#48dbfb'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    raffleDisplay.appendChild(confetti);
+
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 30);
+            }
+        }
+
+        // Clear all
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear all data?')) {
+                participants = [];
+                currentWinner = null;
+                participantInput.value = '';
+                shuffleBtn.disabled = true;
+                participantsInfo.textContent = 'No participants loaded yet';
+                raffleDisplay.innerHTML = `
+                    <div class="placeholder-text">Load participants to start the raffle!</div>
+                    <div class="keyboard-hint">Press SPACE to start/stop the raffle</div>
+                `;
+                
+                if (isShuffling) {
+                    isShuffling = false;
+                    clearInterval(shuffleInterval);
+                    shuffleBtn.textContent = 'Start Raffle';
+                    shuffleBtn.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+                }
+            }
+        });
+
+        // Keyboard support - SPACE key
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && participants.length > 0) {
+                e.preventDefault();
+                toggleShuffle();
+            }
+        });
+    </script>
+</body>
+</html>
